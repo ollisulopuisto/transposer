@@ -428,14 +428,25 @@ def merge_readings(passes: list[list[BandWord]], window: int) -> list[BandWord]:
         reverse=True,
     )
 
-    kept: list[BandWord] = []
-    for word in ranked:
-        if any(abs(word.x - other.x) <= window for other in kept):
-            continue
-        kept.append(word)
+    if window < 0:
+        return sorted(ranked, key=lambda word: word.x)
 
-    kept.sort(key=lambda word: word.x)
-    return kept
+    # Integer coordinates in a bucket are at most window pixels apart.
+    # Only the same bucket and its two neighbours can block a reading.
+    width = window + 1
+    kept: dict[int, BandWord] = {}
+    for word in ranked:
+        bucket = word.x // width
+        if bucket in kept:
+            continue
+        left = kept.get(bucket - 1)
+        right = kept.get(bucket + 1)
+        if ((left is not None and word.x - left.x <= window)
+                or (right is not None and right.x - word.x <= window)):
+            continue
+        kept[bucket] = word
+
+    return sorted(kept.values(), key=lambda word: word.x)
 
 
 def _reading_rank(word: BandWord) -> tuple[int, float, int]:
