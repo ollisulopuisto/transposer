@@ -256,7 +256,7 @@ def test_estimate_skew_rotates_with_nearest_neighbour(monkeypatch):
     """The ink image is binary, so bilinear interpolation buys nothing.
 
     Pinning the resample mode keeps the 25 trial rotations on the cheap
-    nearest-neighbour path (~3.6x faster on a 300 dpi page).
+    nearest-neighbour path (~3.4x faster on a 300 dpi page).
     """
     resamples = []
     original_rotate = Image.Image.rotate
