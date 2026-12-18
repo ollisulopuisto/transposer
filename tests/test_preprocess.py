@@ -73,6 +73,25 @@ def test_a_level_page_reports_no_skew():
     assert abs(estimate_skew(draw_staves(interline=12))) < 0.5
 
 
+def test_skew_keeps_trial_rasters_in_native_bytes(monkeypatch):
+    native_asarray = np.asarray
+    trial_dtypes = []
+
+    def track_asarray(value, *args, **kwargs):
+        array = native_asarray(value, *args, **kwargs)
+        if isinstance(value, Image.Image):
+            trial_dtypes.append(array.dtype)
+        return array
+
+    page = draw_staves(interline=12, width=800)
+    with monkeypatch.context() as patch:
+        patch.setattr(np, "asarray", track_asarray)
+        angle = estimate_skew(page, limit=1.0, step=0.5)
+
+    assert angle == 0.0
+    assert trial_dtypes == [np.dtype(np.uint8)] * 5
+
+
 def test_skew_is_detected_and_signed_correctly():
     """The returned angle is the *correction*: rotating by it levels the page."""
     page = Image.fromarray(draw_staves(interline=12, width=800))
