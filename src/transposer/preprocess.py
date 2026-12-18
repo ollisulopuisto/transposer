@@ -138,7 +138,9 @@ def estimate_skew(gray: np.ndarray, limit: float = 3.0, step: float = 0.25) -> f
         # back up. The variance peak sits at the same angle either way, and
         # the 25 trial rotations run ~3.4-4.7x faster.
         rotated = image.rotate(angle, resample=Image.NEAREST, fillcolor=0)
-        projection = np.asarray(rotated, dtype=np.float64).sum(axis=1)
+        # Keep the raster in bytes; only the row sums need a wider dtype.
+        # With at most 1200 pixels per row, even a full-ink sum fits in uint32.
+        projection = np.asarray(rotated).sum(axis=1, dtype=np.uint32)
         score = float(projection.var())
         if score > best_score:
             best_angle, best_score = angle, score
