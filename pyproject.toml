@@ -48,7 +48,7 @@ oemer = ["oemer>=0.1.8"]
 dev = [
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
-    "ruff>=0.17.7",
+    "ruff>=0.17.8",
     # Starlette's TestClient needs this and does not declare it, so the web
     # tests collect fine on a machine that happens to have it and fail on CI.
     "httpx2>=2.14.0",
