@@ -9,7 +9,6 @@ then concatenated.
 from __future__ import annotations
 
 import re
-from functools import lru_cache
 from pathlib import Path
 
 from ..errors import RenderFailedError
@@ -38,24 +37,25 @@ _BASE_OPTIONS: dict[str, object] = {
 #: Verovio draws the accidental inside a chord symbol as a character from its
 #: music font rather than as a path, and CairoSVG has no music font to resolve
 #: it with -- so "F#m7" comes out as "F□m7". These are the plain Unicode
-#: equivalents, keyed by Verovio's own glyph names so the mapping survives a
-#: change of music font.
+#: equivalents, keyed by codepoint. SMuFL fixes these codepoints, so the mapping
+#: survives a change of music font. Verovio 6.5 stopped shipping the per-font
+#: XML that used to translate codepoints to glyph names.
 _TEXT_GLYPH_EQUIVALENTS = {
-    "figbassFlat": "♭",
-    "figbassDoubleFlat": "♭♭",
-    "figbassNatural": "♮",
-    "figbassSharp": "♯",
-    "figbassDoubleSharp": "♯♯",
-    "accidentalFlat": "♭",
-    "accidentalDoubleFlat": "♭♭",
-    "accidentalNatural": "♮",
-    "accidentalSharp": "♯",
-    "accidentalDoubleSharp": "♯♯",
-    "csymDiminished": "°",
-    "csymHalfDiminished": "ø",
-    "csymAugmented": "+",
-    "csymMajorSeventh": "∆",
-    "csymMinor": "-",
+    "\uea63": "♭♭",  # figbassDoubleFlat
+    "\uea64": "♭",  # figbassFlat
+    "\uea65": "♮",  # figbassNatural
+    "\uea66": "♯",  # figbassSharp
+    "\uea67": "♯♯",  # figbassDoubleSharp
+    "\ue260": "♭",  # accidentalFlat
+    "\ue261": "♮",  # accidentalNatural
+    "\ue262": "♯",  # accidentalSharp
+    "\ue263": "♯♯",  # accidentalDoubleSharp
+    "\ue264": "♭♭",  # accidentalDoubleFlat
+    "\ue870": "°",  # csymDiminished
+    "\ue871": "ø",  # csymHalfDiminished
+    "\ue872": "+",  # csymAugmented
+    "\ue873": "∆",  # csymMajorSeventh
+    "\ue874": "-",  # csymMinor
 }
 
 #: A music-font accidental is drawn much larger than the text beside it; a
@@ -68,20 +68,6 @@ _MUSIC_TSPAN = re.compile(
 )
 
 
-@lru_cache(maxsize=8)
-def _glyph_names(font: str) -> dict[str, str]:
-    """Map codepoint (hex) to glyph name, from the font's own metadata."""
-    from importlib.resources import files
-
-    try:
-        source = (files("verovio") / "data" / f"{font}.xml").read_text(
-            encoding="utf-8", errors="replace"
-        )
-    except (FileNotFoundError, ModuleNotFoundError, OSError):
-        return {}
-    return dict(re.findall(r'<g c="([0-9A-Fa-f]{4})"[^>]*?n="([^"]+)"', source))
-
-
 def substitute_text_glyphs(svg: str) -> str:
     """Replace music-font characters in text runs with Unicode equivalents.
 
@@ -90,13 +76,7 @@ def substitute_text_glyphs(svg: str) -> str:
     """
 
     def replace(match: re.Match) -> str:
-        glyph = match.group("glyph")
-        if len(glyph) != 1:
-            return match.group(0)
-
-        names = _glyph_names(match.group("font"))
-        name = names.get(f"{ord(glyph):04X}")
-        equivalent = _TEXT_GLYPH_EQUIVALENTS.get(name or "")
+        equivalent = _TEXT_GLYPH_EQUIVALENTS.get(match.group("glyph"))
         if equivalent is None:
             return match.group(0)
 

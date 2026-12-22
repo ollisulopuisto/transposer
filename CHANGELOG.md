@@ -2,6 +2,11 @@
 
 What each build of modulaattori contains, newest first. CI names a build `YY.MM.DD.N`, where N is the commit count (`git rev-list --count HEAD`, .github/workflows/pipeline.yml), so a heading names the build that commit produced. Sections before 2026-09-28 were written from git history, one per day, named after that day's last build. Add each change's entry here in the same commit, under the version its build will get.
 
+## [v26.12.22.59] - 2026-12-22
+
+### Fixed
+- **Sharps and flats in chord names print again with Verovio 6.5.** An image built with it showed an empty box in place of the accidental, as in "F□m7". The symbols are now recognised by their standard codepoints instead of a file the new Verovio no longer ships.
+
 ## [v26.09.28.23] - 2026-09-28
 
 ### Changed
