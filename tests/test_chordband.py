@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import shutil
 from pathlib import Path
+from random import Random
 
 import numpy as np
 import pytest
@@ -367,6 +368,32 @@ def test_words_further_apart_than_the_window_are_both_kept():
     ]
     merged = chordband.merge_readings(passes, window=26)
     assert [word.text for word in merged] == ["C", "F"]
+
+
+def test_reading_buckets_match_ranked_scan():
+    rng = Random(317)
+    for window in (-1, 0, 1, 6, 12, 31, 100):
+        for _ in range(20):
+            passes = [[chordband.BandWord(
+                rng.choice(("C", "Bb7", "Am", "G", "Refrain")),
+                rng.randrange(-100, 101), rng.randrange(3),
+            ) for _ in range(rng.randrange(30))] for _ in range(3)]
+            ranked = sorted((word for words in passes for word in words),
+                            key=chordband._reading_rank, reverse=True)
+            expected = []
+            for word in ranked:
+                if not any(abs(word.x - kept.x) <= window for kept in expected):
+                    expected.append(word)
+            expected.sort(key=lambda word: word.x)
+            actual = chordband.merge_readings(passes, window)
+            assert [id(word) for word in actual] == [id(word) for word in expected]
+
+
+@pytest.mark.parametrize("best_x,other_x", [(-1, 5), (5, -1), (6, 12), (12, 6)])
+def test_equal_window_across_bucket_boundary_keeps_the_best(best_x, other_x):
+    best = chordband.BandWord("C", best_x, 90)
+    other = chordband.BandWord("G", other_x, 80)
+    assert chordband.merge_readings([[other], [best]], window=6) == [best]
 
 
 @needs_tesseract
