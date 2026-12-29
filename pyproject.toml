@@ -17,7 +17,7 @@ classifiers = [
 ]
 dependencies = [
     "music21>=9.9.2",
-    "verovio>=6.4.1",
+    "verovio>=6.5.0",
     "cairosvg>=2.9.1",
     "pymupdf>=1.28.2",
     "pillow>=12.3.0",
